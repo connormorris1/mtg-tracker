@@ -1,0 +1,121 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import App from './App';
+
+describe('4-Player Commander Tracker App', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.useRealTimers();
+  });
+
+  it('renders 4 player quadrants starting at 40 life and 10:00 timers', () => {
+    render(<App />);
+
+    for (const id of ['p1', 'p2', 'p3', 'p4']) {
+      expect(screen.getByTestId(`life-${id}`)).toHaveTextContent('40');
+      expect(screen.getByTestId(`timer-${id}`)).toHaveTextContent('10:00');
+    }
+  });
+
+  it('updates life totals with +/- buttons and triggers lethal commander damage at 21', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByLabelText('Increase life for Player 1'));
+    expect(screen.getByTestId('life-p1')).toHaveTextContent('41');
+
+    fireEvent.click(screen.getByLabelText('Decrease life for Player 1'));
+    fireEvent.click(screen.getByLabelText('Decrease life for Player 1'));
+    expect(screen.getByTestId('life-p1')).toHaveTextContent('39');
+
+    const cmdrPlus = screen.getByLabelText(
+      'Increase commander damage from Player 2 to Player 1'
+    );
+    for (let i = 0; i < 21; i++) {
+      fireEvent.click(cmdrPlus);
+    }
+
+    expect(screen.getByTestId('cmdr-p1-from-p2')).toHaveTextContent('21');
+    // Linked life: 39 - 21 = 18
+    expect(screen.getByTestId('life-p1')).toHaveTextContent('18');
+    expect(screen.getByText('Defeated: 21 Commander Damage')).toBeInTheDocument();
+  });
+
+  it('runs active clock on Start, freezes on Pause, and adds +3:00 on End Turn', () => {
+    vi.useFakeTimers();
+    render(<App />);
+
+    const pauseBtn = screen.getByTestId('global-pause-btn');
+    expect(pauseBtn).toHaveTextContent('Start');
+
+    // Start clock
+    fireEvent.click(pauseBtn);
+    expect(pauseBtn).toHaveTextContent('Pause');
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByTestId('timer-p1')).toHaveTextContent('09:55');
+
+    // Pause clock
+    fireEvent.click(pauseBtn);
+    expect(pauseBtn).toHaveTextContent('Resume');
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(screen.getByTestId('timer-p1')).toHaveTextContent('09:55');
+
+    // End turn adds +3:00 to p1 (12:55) and moves active turn to p2
+    fireEvent.click(screen.getByTestId('end-turn-p1'));
+    expect(screen.getByTestId('timer-p1')).toHaveTextContent('12:55');
+    expect(screen.getByTestId('end-turn-p2')).toBeInTheDocument();
+    expect(screen.getByTestId('turn-counter')).toHaveTextContent('Turn 2');
+  });
+
+  it('allows manual timer adjustment and active-turn reassignment for misclicks', () => {
+    render(<App />);
+
+    // Open Player 2's manual timer popover
+    fireEvent.click(screen.getByLabelText(/Adjust timer for Player 2/i));
+    fireEvent.click(screen.getByRole('button', { name: '+1m' }));
+    expect(screen.getByTestId('timer-p2')).toHaveTextContent('11:00');
+
+    const exactInput = screen.getByLabelText(
+      'Set exact time for Player 2 (MM:SS)'
+    );
+    fireEvent.change(exactInput, { target: { value: '08:30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set' }));
+    expect(screen.getByTestId('timer-p2')).toHaveTextContent('08:30');
+
+    // Reopen and make Player 2 active
+    fireEvent.click(screen.getByLabelText(/Adjust timer for Player 2/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Make Active Turn' }));
+    expect(screen.getByTestId('end-turn-p2')).toBeInTheDocument();
+  });
+
+  it('toggles tabletop mode to rotate top 2 quadrants 180 degrees', () => {
+    render(<App />);
+
+    expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotated', 'false');
+    expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotated', 'false');
+
+    fireEvent.click(screen.getByTestId('tabletop-toggle-btn'));
+
+    expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotated', 'true');
+    expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotated', 'true');
+    expect(screen.getByTestId('quadrant-p3')).toHaveAttribute('data-rotated', 'false');
+    expect(screen.getByTestId('quadrant-p4')).toHaveAttribute('data-rotated', 'false');
+  });
+
+  it('does not expose a toggle for linking commander damage to life in settings', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByTestId('open-settings-btn'));
+    expect(
+      screen.getByRole('dialog', { name: 'Match settings' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Link Commander Damage to Life/i)
+    ).not.toBeInTheDocument();
+  });
+});

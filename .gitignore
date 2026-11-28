@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build & PWA output
+dist/
+dev-dist/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Local environment & editor files
+.env
+.env.local
+.env.*.local
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.local

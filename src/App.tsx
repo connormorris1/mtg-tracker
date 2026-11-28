@@ -1,0 +1,145 @@
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { CenterHub } from './components/CenterHub';
+import { PlayerQuadrant } from './components/PlayerQuadrant';
+import { SettingsModal } from './components/SettingsModal';
+import { gameReducer, getWinner } from './state/gameReducer';
+import { loadGameState, saveGameState } from './state/storage';
+
+export function App() {
+  const [state, dispatch] = useReducer(gameReducer, undefined, loadGameState);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const winner = getWinner(state);
+  const lastTickRef = useRef<number | null>(null);
+
+  // Persist game state on every change
+  useEffect(() => {
+    saveGameState(state);
+  }, [state]);
+
+  // Drift-free active turn timer loop
+  useEffect(() => {
+    if (state.isPaused || winner !== null) {
+      lastTickRef.current = null;
+      return;
+    }
+
+    lastTickRef.current = Date.now();
+    const intervalId = window.setInterval(() => {
+      const now = Date.now();
+      const prev = lastTickRef.current ?? now;
+      lastTickRef.current = now;
+      const elapsed = now - prev;
+      if (elapsed > 0) {
+        dispatch({ type: 'TICK_TIMER', elapsedMs: elapsed });
+      }
+    }, 100);
+
+    return () => {
+      window.clearInterval(intervalId);
+      lastTickRef.current = null;
+    };
+  }, [state.isPaused, winner]);
+
+  // Spacebar toggles global pause unless typing in an input or modal is open
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || settingsOpen) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'BUTTON')
+      ) {
+        return;
+      }
+      e.preventDefault();
+      dispatch({ type: 'TOGGLE_PAUSE' });
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [settingsOpen]);
+
+  return (
+    <main className="board" aria-label="4-Player Commander Life Tracker">
+      {state.players.map((player, index) => {
+        const isTopRow = player.seatIndex === 0 || player.seatIndex === 1;
+        const rotated = state.settings.tabletopMode && isTopRow;
+        return (
+          <PlayerQuadrant
+            key={player.id}
+            player={player}
+            allPlayers={state.players}
+            settings={state.settings}
+            isActive={index === state.activePlayerIndex}
+            winner={winner}
+            rotated={rotated}
+            onAdjustLife={(playerId, delta) =>
+              dispatch({ type: 'ADJUST_LIFE', playerId, delta })
+            }
+            onAdjustCommanderDamage={(targetPlayerId, sourcePlayerId, delta) =>
+              dispatch({
+                type: 'ADJUST_COMMANDER_DAMAGE',
+                targetPlayerId,
+                sourcePlayerId,
+                delta,
+              })
+            }
+            onAdjustTimer={(playerId, deltaMs) =>
+              dispatch({ type: 'ADJUST_PLAYER_TIMER', playerId, deltaMs })
+            }
+            onSetTimer={(playerId, remainingMs) =>
+              dispatch({ type: 'SET_PLAYER_TIMER', playerId, remainingMs })
+            }
+            onSetActivePlayer={(playerId) =>
+              dispatch({ type: 'SET_ACTIVE_PLAYER', playerId })
+            }
+            onEndTurn={() => dispatch({ type: 'END_TURN' })}
+            onRenamePlayer={(playerId, name) =>
+              dispatch({ type: 'UPDATE_PLAYER', playerId, name })
+            }
+          />
+        );
+      })}
+
+      <CenterHub
+        turnNumber={state.turnNumber}
+        isPaused={state.isPaused}
+        hasStarted={state.hasStarted}
+        tabletopMode={state.settings.tabletopMode}
+        winner={winner}
+        onTogglePause={() => dispatch({ type: 'TOGGLE_PAUSE' })}
+        onToggleTabletop={() =>
+          dispatch({
+            type: 'UPDATE_SETTINGS',
+            settings: { tabletopMode: !state.settings.tabletopMode },
+          })
+        }
+        onOpenSettings={() => setSettingsOpen(true)}
+        onResetGame={() => dispatch({ type: 'RESET_GAME' })}
+      />
+
+      {settingsOpen && (
+        <SettingsModal
+          state={state}
+          onClose={() => setSettingsOpen(false)}
+          onUpdateSettings={(settings) =>
+            dispatch({ type: 'UPDATE_SETTINGS', settings })
+          }
+          onUpdatePlayer={(playerId, name, themeId) =>
+            dispatch({ type: 'UPDATE_PLAYER', playerId, name, themeId })
+          }
+          onApplyAndRestart={(settings, startingPlayerIndex) =>
+            dispatch({ type: 'RESET_GAME', settings, startingPlayerIndex })
+          }
+        />
+      )}
+    </main>
+  );
+}
+
+export default App;
