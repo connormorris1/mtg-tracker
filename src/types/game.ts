@@ -82,6 +82,7 @@ export interface GameSettings {
   turnIncrementMs: number;
   commanderLethalThreshold: number;
   randomizeFirstPlayer: boolean;
+  resignOnTimeout: boolean;
 }
 
 export interface GameState {
@@ -91,6 +92,7 @@ export interface GameState {
   turnNumber: number;
   isPaused: boolean;
   hasStarted: boolean;
+  timeoutAlertSeq: number;
   settings: GameSettings;
 }
 
@@ -100,6 +102,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   turnIncrementMs: 3 * 60 * 1000,
   commanderLethalThreshold: 21,
   randomizeFirstPlayer: false,
+  resignOnTimeout: true,
 };
 
 export function getThemeById(themeId: string): PlayerTheme {

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import * as alerts from './utils/alerts';
 
 describe('4-Player Commander Tracker App', () => {
   beforeEach(() => {
@@ -278,5 +279,61 @@ describe('4-Player Commander Tracker App', () => {
     expect(screen.getByTestId('quadrant-p2')).toBeInTheDocument();
     expect(screen.queryByTestId('quadrant-p3')).not.toBeInTheDocument();
     expect(screen.getByTestId('cmdr-p1-from-p2')).toBeInTheDocument();
+  });
+
+  it('toggles Resign on time expiry with dynamic flavor text and dings, vibrates, and flashes on expiry', () => {
+    vi.useFakeTimers();
+    const dingSpy = vi.spyOn(alerts, 'playTimeoutDing').mockImplementation(() => {});
+    const vibrateSpy = vi.spyOn(alerts, 'vibrateOnTimeout').mockImplementation(() => {});
+
+    try {
+      render(<App />);
+
+      const toggle = screen.getByLabelText(/Resign on time expiry/i);
+      expect(toggle).toBeChecked();
+      expect(
+        screen.getByText(/eliminates the player from the game/i)
+      ).toBeInTheDocument();
+
+      // Toggle off -> flavor text updates
+      fireEvent.click(toggle);
+      expect(toggle).not.toBeChecked();
+      expect(
+        screen.getByText(/immediately ends the player's turn without eliminating them/i)
+      ).toBeInTheDocument();
+
+      // Set clock to 1 minute and start game
+      fireEvent.change(screen.getByLabelText(/Clock \(Minutes\)/i), {
+        target: { value: '1' },
+      });
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Save & New Game' })[0]
+      );
+
+      // Start clock and expire Player 1's 1:00 timer
+      fireEvent.click(screen.getByTestId('global-pause-btn'));
+      act(() => {
+        vi.advanceTimersByTime(60_100);
+      });
+
+      expect(dingSpy).toHaveBeenCalledTimes(1);
+      expect(vibrateSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('timeout-flash')).toBeInTheDocument();
+
+      // Player 1 did NOT resign and turn passed to Player 2
+      expect(
+        screen.queryByText('Defeated: Time Expired')
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId('end-turn-p2')).toBeInTheDocument();
+
+      // Flash disappears after brief timeout
+      act(() => {
+        vi.advanceTimersByTime(700);
+      });
+      expect(screen.queryByTestId('timeout-flash')).not.toBeInTheDocument();
+    } finally {
+      dingSpy.mockRestore();
+      vibrateSpy.mockRestore();
+    }
   });
 });

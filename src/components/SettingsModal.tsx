@@ -141,6 +141,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="modal-section">
+          <h3 className="modal-section-title">Timer Rules</h3>
+          <label className="toggle-row">
+            <span>
+              Resign on time expiry
+              <small>
+                {state.settings.resignOnTimeout
+                  ? 'Running out of time eliminates the player from the game.'
+                  : "Running out of time immediately ends the player's turn without eliminating them."}
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              checked={state.settings.resignOnTimeout}
+              onChange={(e) =>
+                onUpdateSettings({ resignOnTimeout: e.target.checked })
+              }
+            />
+          </label>
+        </div>
+
+        <div className="modal-section">
           <h3 className="modal-section-title">
             New Match Defaults (Applied on Restart)
           </h3>

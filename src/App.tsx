@@ -4,6 +4,11 @@ import { PlayerQuadrant } from './components/PlayerQuadrant';
 import { SettingsModal } from './components/SettingsModal';
 import { gameReducer, getWinner } from './state/gameReducer';
 import { loadGameState, saveGameState } from './state/storage';
+import {
+  playTimeoutDing,
+  unlockAudio,
+  vibrateOnTimeout,
+} from './utils/alerts';
 
 function getSeatRotation(playerCount: number, seatIndex: number): 0 | 90 | 180 {
   if (playerCount === 2) {
@@ -27,14 +32,44 @@ export function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, loadGameState);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [timeoutFlash, setTimeoutFlash] = useState(false);
 
   const winner = getWinner(state);
   const lastTickRef = useRef<number | null>(null);
+  const handledTimeoutSeqRef = useRef<number>(state.timeoutAlertSeq ?? 0);
+  const flashTimerRef = useRef<number | null>(null);
 
   // Persist game state on every change
   useEffect(() => {
     saveGameState(state);
   }, [state]);
+
+  // Trigger ding sound, phone vibration, and brief screen flash when time expires
+  useEffect(() => {
+    const seq = state.timeoutAlertSeq ?? 0;
+    if (seq > handledTimeoutSeqRef.current) {
+      handledTimeoutSeqRef.current = seq;
+      playTimeoutDing();
+      vibrateOnTimeout();
+      setTimeoutFlash(true);
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+      flashTimerRef.current = window.setTimeout(() => {
+        setTimeoutFlash(false);
+      }, 650);
+    } else {
+      handledTimeoutSeqRef.current = seq;
+    }
+  }, [state.timeoutAlertSeq]);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
 
   // Attempt to lock screen orientation to landscape on supported devices/PWAs
   useEffect(() => {
@@ -86,6 +121,7 @@ export function App() {
         return;
       }
       e.preventDefault();
+      unlockAudio();
       dispatch({ type: 'TOGGLE_PAUSE' });
     };
 
@@ -129,7 +165,10 @@ export function App() {
             onSetActivePlayer={(playerId) =>
               dispatch({ type: 'SET_ACTIVE_PLAYER', playerId })
             }
-            onEndTurn={() => dispatch({ type: 'END_TURN' })}
+            onEndTurn={() => {
+              unlockAudio();
+              dispatch({ type: 'END_TURN' });
+            }}
             onRenamePlayer={(playerId, name) =>
               dispatch({ type: 'UPDATE_PLAYER', playerId, name })
             }
@@ -142,10 +181,21 @@ export function App() {
         isPaused={state.isPaused}
         hasStarted={state.hasStarted}
         winner={winner}
-        onTogglePause={() => dispatch({ type: 'TOGGLE_PAUSE' })}
+        onTogglePause={() => {
+          unlockAudio();
+          dispatch({ type: 'TOGGLE_PAUSE' });
+        }}
         onOpenSettings={() => setSettingsOpen(true)}
         onRequestReset={() => setResetConfirmOpen(true)}
       />
+
+      {timeoutFlash && (
+        <div
+          className="timeout-flash"
+          data-testid="timeout-flash"
+          aria-hidden="true"
+        />
+      )}
 
       {resetConfirmOpen && (
         <div
@@ -192,14 +242,15 @@ export function App() {
           onUpdatePlayer={(playerId, name, themeId) =>
             dispatch({ type: 'UPDATE_PLAYER', playerId, name, themeId })
           }
-          onApplyAndRestart={(settings, startingPlayerIndex, players) =>
+          onApplyAndRestart={(settings, startingPlayerIndex, players) => {
+            unlockAudio();
             dispatch({
               type: 'RESET_GAME',
               settings,
               startingPlayerIndex,
               players,
-            })
-          }
+            });
+          }}
         />
       )}
     </main>

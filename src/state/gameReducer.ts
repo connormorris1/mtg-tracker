@@ -72,7 +72,7 @@ export function createInitialPlayers(
       life: settings.startingLife,
       commanderDamage: createEmptyCommanderDamage(),
       remainingMs: settings.initialTimerMs,
-      timedOut: settings.initialTimerMs <= 0,
+      timedOut: settings.resignOnTimeout && settings.initialTimerMs <= 0,
       themeId: prev?.themeId ?? PLAYER_THEMES[index].id,
     };
   });
@@ -89,6 +89,7 @@ export function createInitialGameState(
     turnNumber: 1,
     isPaused: true,
     hasStarted: false,
+    timeoutAlertSeq: 0,
     settings,
   };
 }
@@ -110,7 +111,10 @@ export function getEliminationReason(
   player: PlayerState,
   settings: GameSettings
 ): EliminationReason {
-  if (player.timedOut || player.remainingMs <= 0) {
+  if (
+    settings.resignOnTimeout &&
+    (player.timedOut || player.remainingMs <= 0)
+  ) {
     return 'timeout';
   }
   if (getMaxEnemyCommanderDamage(player) >= settings.commanderLethalThreshold) {
@@ -239,7 +243,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         return {
           ...p,
           remainingMs: nextMs,
-          timedOut: nextMs <= 0,
+          timedOut: state.settings.resignOnTimeout && nextMs <= 0,
         };
       });
       return reconcileTurnAndWinner({ ...state, players });
@@ -252,7 +256,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ? {
               ...p,
               remainingMs: clampedMs,
-              timedOut: clampedMs <= 0,
+              timedOut: state.settings.resignOnTimeout && clampedMs <= 0,
             }
           : p
       );
@@ -312,24 +316,68 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         return reconcileTurnAndWinner(state);
       }
 
-      const nextMs = Math.max(0, activePlayer.remainingMs - action.elapsedMs);
-      const timedOutNow = nextMs <= 0;
+      const prevMs = activePlayer.remainingMs;
+      if (prevMs <= 0 && !state.settings.resignOnTimeout) {
+        return { ...state, isPaused: true };
+      }
+
+      const nextMs = Math.max(0, prevMs - action.elapsedMs);
+      const expiredNow = prevMs > 0 && nextMs <= 0;
+
+      if (!expiredNow) {
+        const players = state.players.map((p, idx) =>
+          idx === state.activePlayerIndex ? { ...p, remainingMs: nextMs } : p
+        );
+        return { ...state, players };
+      }
+
+      const nextAlertSeq = (state.timeoutAlertSeq ?? 0) + 1;
+
+      if (state.settings.resignOnTimeout) {
+        const players = state.players.map((p, idx) =>
+          idx === state.activePlayerIndex
+            ? { ...p, remainingMs: 0, timedOut: true }
+            : p
+        );
+        const updated: GameState = {
+          ...state,
+          players,
+          timeoutAlertSeq: nextAlertSeq,
+        };
+
+        const remainingAlive = getAlivePlayers(updated);
+        if (remainingAlive.length <= 1) {
+          return { ...updated, isPaused: true };
+        }
+
+        const nextIndex = findNextAlivePlayerIndex(
+          players,
+          state.activePlayerIndex,
+          state.settings
+        );
+        const wrapped = didCompleteRotation(
+          state.activePlayerIndex,
+          nextIndex,
+          state.startingPlayerIndex ?? 0,
+          players.length
+        );
+        return {
+          ...updated,
+          activePlayerIndex: nextIndex,
+          turnNumber: wrapped ? state.turnNumber + 1 : state.turnNumber,
+        };
+      }
+
+      // Resign on time expiry is OFF: end turn immediately, apply post-turn increment, pass turn
       const players = state.players.map((p, idx) =>
         idx === state.activePlayerIndex
-          ? { ...p, remainingMs: nextMs, timedOut: timedOutNow }
+          ? {
+              ...p,
+              remainingMs: state.settings.turnIncrementMs,
+              timedOut: false,
+            }
           : p
       );
-
-      const updated: GameState = { ...state, players };
-      if (!timedOutNow) {
-        return updated;
-      }
-
-      const remainingAlive = getAlivePlayers(updated);
-      if (remainingAlive.length <= 1) {
-        return { ...updated, isPaused: true };
-      }
-
       const nextIndex = findNextAlivePlayerIndex(
         players,
         state.activePlayerIndex,
@@ -342,9 +390,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         players.length
       );
       return {
-        ...updated,
+        ...state,
+        players,
         activePlayerIndex: nextIndex,
         turnNumber: wrapped ? state.turnNumber + 1 : state.turnNumber,
+        timeoutAlertSeq: nextAlertSeq,
       };
     }
 
@@ -435,6 +485,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         turnNumber: 1,
         isPaused: true,
         hasStarted: false,
+        timeoutAlertSeq: state.timeoutAlertSeq ?? 0,
         settings: nextSettings,
       };
     }

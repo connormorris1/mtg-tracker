@@ -212,4 +212,18 @@ describe('gameReducer', () => {
     expect(state.players[0].remainingMs).toBe(300_000);
     expect(state.activePlayerIndex).toBe(0);
   });
+
+  it('ends turn without resigning when resignOnTimeout is false and bumps timeoutAlertSeq', () => {
+    let state = createInitialGameState({ resignOnTimeout: false });
+    state = gameReducer(state, { type: 'TOGGLE_PAUSE' });
+
+    // Tick p1 down to 0
+    state = gameReducer(state, { type: 'TICK_TIMER', elapsedMs: 600_000 });
+    expect(state.timeoutAlertSeq).toBe(1);
+    expect(isPlayerAlive(state.players[0], state.settings)).toBe(true);
+    expect(getEliminationReason(state.players[0], state.settings)).toBeNull();
+    // Turn passed to p2 and p1 got post-turn +3:00 increment
+    expect(state.activePlayerIndex).toBe(1);
+    expect(state.players[0].remainingMs).toBe(180_000);
+  });
 });

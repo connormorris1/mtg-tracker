@@ -72,6 +72,10 @@ export function loadGameState(): GameState {
       players,
       activePlayerIndex: safeIndex,
       settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
+      timeoutAlertSeq:
+        typeof parsed.timeoutAlertSeq === 'number'
+          ? parsed.timeoutAlertSeq
+          : 0,
       startingPlayerIndex:
         typeof parsed.startingPlayerIndex === 'number' &&
         parsed.startingPlayerIndex >= 0 &&

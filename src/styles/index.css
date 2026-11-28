@@ -962,6 +962,37 @@ input {
   font-size: 0.85rem;
 }
 
+.timeout-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(248, 113, 113, 0.35),
+    rgba(239, 68, 68, 0.72)
+  );
+  animation: timeout-flash-pulse 0.65s ease-out forwards;
+}
+
+@keyframes timeout-flash-pulse {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Force landscape layout on touch devices if browser ignores orientation lock */
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
   #root {
