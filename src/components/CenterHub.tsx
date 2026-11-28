@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   Pause,
   Play,
@@ -17,7 +17,7 @@ interface CenterHubProps {
   onTogglePause: () => void;
   onToggleTabletop: () => void;
   onOpenSettings: () => void;
-  onResetGame: () => void;
+  onRequestReset: () => void;
 }
 
 export const CenterHub: React.FC<CenterHubProps> = ({
@@ -29,25 +29,8 @@ export const CenterHub: React.FC<CenterHubProps> = ({
   onTogglePause,
   onToggleTabletop,
   onOpenSettings,
-  onResetGame,
+  onRequestReset,
 }) => {
-  const [confirmReset, setConfirmReset] = useState(false);
-
-  useEffect(() => {
-    if (!confirmReset) return;
-    const id = window.setTimeout(() => setConfirmReset(false), 3000);
-    return () => window.clearTimeout(id);
-  }, [confirmReset]);
-
-  const handleResetClick = () => {
-    if (!hasStarted || confirmReset) {
-      setConfirmReset(false);
-      onResetGame();
-    } else {
-      setConfirmReset(true);
-    }
-  };
-
   return (
     <div className="center-hub" role="toolbar" aria-label="Global game controls">
       <span className="hub-turn-badge" data-testid="turn-counter">
@@ -104,16 +87,13 @@ export const CenterHub: React.FC<CenterHubProps> = ({
 
       <button
         type="button"
-        className={`hub-btn ${
-          confirmReset ? 'hub-btn--confirm' : 'hub-btn--icon'
-        }`}
-        onClick={handleResetClick}
-        aria-label={confirmReset ? 'Confirm reset game' : 'Reset game'}
-        title={confirmReset ? 'Click again to confirm reset' : 'New game'}
+        className="hub-btn hub-btn--icon"
+        onClick={onRequestReset}
+        aria-label="Reset game"
+        title="New game"
         data-testid="reset-game-btn"
       >
         <RotateCcw size={15} aria-hidden="true" />
-        {confirmReset && <span>Reset?</span>}
       </button>
     </div>
   );

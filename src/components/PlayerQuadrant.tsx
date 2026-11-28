@@ -218,9 +218,6 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
               {player.name}
             </button>
           )}
-          {isActive && !isEliminated && !winner && (
-            <span className="active-pill">Active Turn</span>
-          )}
         </div>
 
         <button
@@ -393,11 +390,7 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
       </div>
 
       {/* Commander Damage Received from Each Enemy Commander */}
-      <div className="cmdr-section">
-        <div className="cmdr-label">
-          <span>Commander Damage ({settings.commanderLethalThreshold} Lethal)</span>
-          <span>Also Reduces Life</span>
-        </div>
+      <div className="cmdr-section" aria-label={`Commander damage for ${player.name}`}>
         <div className="cmdr-grid">
           {opponents.map((enemy) => {
             const enemyTheme = getThemeById(enemy.themeId);

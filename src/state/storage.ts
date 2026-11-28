@@ -37,7 +37,14 @@ export function loadGameState(): GameState {
       return createInitialGameState();
     }
     // Always restore paused so the clock never ticks unexpectedly on page reload.
-    return { ...parsed, isPaused: true };
+    return {
+      ...parsed,
+      startingPlayerIndex:
+        typeof parsed.startingPlayerIndex === 'number'
+          ? parsed.startingPlayerIndex
+          : 0,
+      isPaused: true,
+    };
   } catch {
     return createInitialGameState();
   }

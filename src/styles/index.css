@@ -179,21 +179,6 @@ input {
   outline: none;
 }
 
-.active-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: color-mix(in srgb, var(--player-accent) 22%, transparent);
-  color: var(--player-accent);
-  border: 1px solid color-mix(in srgb, var(--player-accent) 50%, transparent);
-}
-
 .timer-btn {
   display: inline-flex;
   align-items: center;
@@ -433,18 +418,6 @@ input {
 .cmdr-section {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-}
-
-.cmdr-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .cmdr-grid {
@@ -678,12 +651,6 @@ input {
   background: rgba(56, 189, 248, 0.15);
 }
 
-.hub-btn--confirm {
-  background: var(--danger);
-  color: #ffffff;
-  border-color: #f87171;
-}
-
 /* Modal */
 .modal-backdrop {
   position: fixed;
@@ -710,6 +677,16 @@ input {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.modal-card--compact {
+  max-width: 380px;
+}
+
+.modal-message {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
 }
 
 .modal-header {
@@ -828,6 +805,15 @@ input {
   border-radius: 10px;
   background: #eab308;
   color: #090b10;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.btn-danger {
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: var(--danger);
+  color: #ffffff;
   font-weight: 700;
   font-size: 0.85rem;
 }

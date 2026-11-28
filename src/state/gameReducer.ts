@@ -63,6 +63,7 @@ export function createInitialGameState(
   return {
     players: createInitialPlayers(settings),
     activePlayerIndex: 0,
+    startingPlayerIndex: 0,
     turnNumber: 1,
     isPaused: true,
     hasStarted: false,
@@ -130,6 +131,17 @@ function findNextAlivePlayerIndex(
   return fromIndex;
 }
 
+function didCompleteRotation(
+  fromIndex: number,
+  nextIndex: number,
+  startingIndex: number,
+  playerCount: number
+): boolean {
+  const fromDist = (fromIndex - startingIndex + playerCount) % playerCount;
+  const nextDist = (nextIndex - startingIndex + playerCount) % playerCount;
+  return nextDist <= fromDist;
+}
+
 /**
  * After any state change that may eliminate players, pause if <= 1 alive
  * and ensure activePlayerIndex points to a living player when > 1 remain.
@@ -146,7 +158,17 @@ function reconcileTurnAndWinner(state: GameState): GameState {
       state.activePlayerIndex,
       state.settings
     );
-    return { ...state, activePlayerIndex: nextIdx };
+    const wrapped = didCompleteRotation(
+      state.activePlayerIndex,
+      nextIdx,
+      state.startingPlayerIndex ?? 0,
+      state.players.length
+    );
+    return {
+      ...state,
+      activePlayerIndex: nextIdx,
+      turnNumber: wrapped ? state.turnNumber + 1 : state.turnNumber,
+    };
   }
   return state;
 }
@@ -240,12 +262,18 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         state.activePlayerIndex,
         state.settings
       );
+      const wrapped = didCompleteRotation(
+        state.activePlayerIndex,
+        nextIndex,
+        state.startingPlayerIndex ?? 0,
+        players.length
+      );
 
       return {
         ...state,
         players,
         activePlayerIndex: nextIndex,
-        turnNumber: state.turnNumber + 1,
+        turnNumber: wrapped ? state.turnNumber + 1 : state.turnNumber,
       };
     }
 
@@ -285,10 +313,16 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         state.activePlayerIndex,
         state.settings
       );
+      const wrapped = didCompleteRotation(
+        state.activePlayerIndex,
+        nextIndex,
+        state.startingPlayerIndex ?? 0,
+        players.length
+      );
       return {
         ...updated,
         activePlayerIndex: nextIndex,
-        turnNumber: state.turnNumber + 1,
+        turnNumber: wrapped ? state.turnNumber + 1 : state.turnNumber,
       };
     }
 
@@ -320,7 +354,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (idx === -1 || !isPlayerAlive(state.players[idx], state.settings)) {
         return state;
       }
-      return { ...state, activePlayerIndex: idx };
+      const isInitialSetup = !state.hasStarted && state.turnNumber === 1;
+      return {
+        ...state,
+        activePlayerIndex: idx,
+        startingPlayerIndex: isInitialSetup
+          ? idx
+          : (state.startingPlayerIndex ?? 0),
+      };
     }
 
     case 'UPDATE_PLAYER': {
@@ -363,6 +404,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return {
         players,
         activePlayerIndex: startIdx,
+        startingPlayerIndex: startIdx,
         turnNumber: 1,
         isPaused: true,
         hasStarted: false,

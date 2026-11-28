@@ -83,6 +83,7 @@ export interface GameSettings {
 export interface GameState {
   players: PlayerState[];
   activePlayerIndex: number;
+  startingPlayerIndex: number;
   turnNumber: number;
   isPaused: boolean;
   hasStarted: boolean;

@@ -8,6 +8,7 @@ import { loadGameState, saveGameState } from './state/storage';
 export function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, loadGameState);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const winner = getWinner(state);
   const lastTickRef = useRef<number | null>(null);
@@ -44,7 +45,7 @@ export function App() {
   // Spacebar toggles global pause unless typing in an input or modal is open
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || settingsOpen) {
+      if (e.code !== 'Space' || settingsOpen || resetConfirmOpen) {
         return;
       }
       const target = e.target as HTMLElement | null;
@@ -62,7 +63,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [settingsOpen]);
+  }, [settingsOpen, resetConfirmOpen]);
 
   return (
     <main className="board" aria-label="4-Player Commander Life Tracker">
@@ -120,8 +121,43 @@ export function App() {
           })
         }
         onOpenSettings={() => setSettingsOpen(true)}
-        onResetGame={() => dispatch({ type: 'RESET_GAME' })}
+        onRequestReset={() => setResetConfirmOpen(true)}
       />
+
+      {resetConfirmOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm reset game"
+        >
+          <div className="modal-card modal-card--compact">
+            <div className="modal-header">
+              <h2 className="modal-title">Reset Game</h2>
+            </div>
+            <p className="modal-message">Are you sure you want to reset?</p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setResetConfirmOpen(false)}
+              >
+                No
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => {
+                  dispatch({ type: 'RESET_GAME' });
+                  setResetConfirmOpen(false);
+                }}
+              >
+                Yes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {settingsOpen && (
         <SettingsModal

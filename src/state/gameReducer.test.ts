@@ -102,16 +102,56 @@ describe('gameReducer', () => {
     expect(state.players[0].life).toBe(37);
   });
 
-  it('adds +3:00 on End Turn and skips eliminated players clockwise', () => {
+  it('adds +3:00 on End Turn, skips eliminated players, and increments turn only after a full rotation', () => {
     let state = createInitialGameState();
     // Eliminate p2
     state = gameReducer(state, { type: 'ADJUST_LIFE', playerId: 'p2', delta: -40 });
     expect(state.activePlayerIndex).toBe(0);
+    expect(state.turnNumber).toBe(1);
 
+    // p1 -> p3 (still Turn 1)
     state = gameReducer(state, { type: 'END_TURN' });
-    // p1 gets +3:00 -> 13:00 (780_000 ms), turn moves to p3 (index 2)
     expect(state.players[0].remainingMs).toBe(780_000);
     expect(state.activePlayerIndex).toBe(2);
+    expect(state.turnNumber).toBe(1);
+
+    // p3 -> p4 (still Turn 1)
+    state = gameReducer(state, { type: 'END_TURN' });
+    expect(state.activePlayerIndex).toBe(3);
+    expect(state.turnNumber).toBe(1);
+
+    // p4 -> p1 (full rotation completed -> Turn 2)
+    state = gameReducer(state, { type: 'END_TURN' });
+    expect(state.activePlayerIndex).toBe(0);
+    expect(state.turnNumber).toBe(2);
+  });
+
+  it('tracks full table rotations with custom starting seat and even if starting player is eliminated', () => {
+    let state = createInitialGameState();
+    // Reset with Seat 3 (index 2, p3) starting first
+    state = gameReducer(state, { type: 'RESET_GAME', startingPlayerIndex: 2 });
+    expect(state.activePlayerIndex).toBe(2);
+    expect(state.turnNumber).toBe(1);
+
+    // p3 -> p4 -> p1 -> p2: all Turn 1
+    state = gameReducer(state, { type: 'END_TURN' });
+    expect(state.activePlayerIndex).toBe(3);
+    expect(state.turnNumber).toBe(1);
+
+    state = gameReducer(state, { type: 'END_TURN' });
+    expect(state.activePlayerIndex).toBe(0);
+    expect(state.turnNumber).toBe(1);
+
+    state = gameReducer(state, { type: 'END_TURN' });
+    expect(state.activePlayerIndex).toBe(1);
+    expect(state.turnNumber).toBe(1);
+
+    // Eliminate the original starting player (p3) during p2's turn
+    state = gameReducer(state, { type: 'ADJUST_LIFE', playerId: 'p3', delta: -40 });
+
+    // p2 -> p4 crosses the starting seat (p3), completing the round -> Turn 2
+    state = gameReducer(state, { type: 'END_TURN' });
+    expect(state.activePlayerIndex).toBe(3);
     expect(state.turnNumber).toBe(2);
   });
 

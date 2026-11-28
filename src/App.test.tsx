@@ -65,10 +65,18 @@ describe('4-Player Commander Tracker App', () => {
     });
     expect(screen.getByTestId('timer-p1')).toHaveTextContent('09:55');
 
-    // End turn adds +3:00 to p1 (12:55) and moves active turn to p2
+    // End turn adds +3:00 to p1 (12:55) and moves active turn to p2 (still Turn 1)
     fireEvent.click(screen.getByTestId('end-turn-p1'));
     expect(screen.getByTestId('timer-p1')).toHaveTextContent('12:55');
     expect(screen.getByTestId('end-turn-p2')).toBeInTheDocument();
+    expect(screen.getByTestId('turn-counter')).toHaveTextContent('Turn 1');
+
+    // Complete rotation through p2, p3, p4 back to p1 -> Turn 2
+    fireEvent.click(screen.getByTestId('end-turn-p2'));
+    fireEvent.click(screen.getByTestId('end-turn-p3'));
+    expect(screen.getByTestId('turn-counter')).toHaveTextContent('Turn 1');
+    fireEvent.click(screen.getByTestId('end-turn-p4'));
+    expect(screen.getByTestId('end-turn-p1')).toBeInTheDocument();
     expect(screen.getByTestId('turn-counter')).toHaveTextContent('Turn 2');
   });
 
@@ -117,5 +125,36 @@ describe('4-Player Commander Tracker App', () => {
     expect(
       screen.queryByText(/Link Commander Damage to Life/i)
     ).not.toBeInTheDocument();
+  });
+
+  it('asks for confirmation before resetting the game', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByLabelText('Decrease life by 5 for Player 1'));
+    expect(screen.getByTestId('life-p1')).toHaveTextContent('35');
+
+    fireEvent.click(screen.getByTestId('reset-game-btn'));
+    expect(
+      screen.getByRole('dialog', { name: 'Confirm reset game' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Are you sure you want to reset?')
+    ).toBeInTheDocument();
+
+    // Clicking No cancels without resetting
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    expect(
+      screen.queryByRole('dialog', { name: 'Confirm reset game' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('life-p1')).toHaveTextContent('35');
+
+    // Clicking Yes resets the game
+    fireEvent.click(screen.getByTestId('reset-game-btn'));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(
+      screen.queryByRole('dialog', { name: 'Confirm reset game' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('life-p1')).toHaveTextContent('40');
+    expect(screen.getByTestId('timer-p1')).toHaveTextContent('10:00');
   });
 });
