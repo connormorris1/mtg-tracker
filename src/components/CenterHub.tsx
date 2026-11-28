@@ -4,7 +4,6 @@ import {
   Play,
   RotateCcw,
   Settings,
-  Smartphone,
 } from 'lucide-react';
 import { PlayerState } from '../types/game';
 
@@ -12,10 +11,8 @@ interface CenterHubProps {
   turnNumber: number;
   isPaused: boolean;
   hasStarted: boolean;
-  tabletopMode: boolean;
   winner: PlayerState | null;
   onTogglePause: () => void;
-  onToggleTabletop: () => void;
   onOpenSettings: () => void;
   onRequestReset: () => void;
 }
@@ -24,10 +21,8 @@ export const CenterHub: React.FC<CenterHubProps> = ({
   turnNumber,
   isPaused,
   hasStarted,
-  tabletopMode,
   winner,
   onTogglePause,
-  onToggleTabletop,
   onOpenSettings,
   onRequestReset,
 }) => {
@@ -58,20 +53,6 @@ export const CenterHub: React.FC<CenterHubProps> = ({
             <span>Pause</span>
           </>
         )}
-      </button>
-
-      <button
-        type="button"
-        className={`hub-btn hub-btn--icon ${
-          tabletopMode ? 'hub-btn--active-toggle' : ''
-        }`}
-        onClick={onToggleTabletop}
-        aria-pressed={tabletopMode}
-        aria-label="Toggle tabletop orientation"
-        title="Tabletop mode (rotates top 2 quadrants 180°)"
-        data-testid="tabletop-toggle-btn"
-      >
-        <Smartphone size={16} aria-hidden="true" />
       </button>
 
       <button

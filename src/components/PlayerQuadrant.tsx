@@ -24,7 +24,7 @@ interface PlayerQuadrantProps {
   settings: GameSettings;
   isActive: boolean;
   winner: PlayerState | null;
-  rotated: boolean;
+  rotation: 0 | 90 | 180;
   onAdjustLife: (playerId: PlayerId, delta: number) => void;
   onAdjustCommanderDamage: (
     targetPlayerId: PlayerId,
@@ -50,7 +50,7 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
   settings,
   isActive,
   winner,
-  rotated,
+  rotation,
   onAdjustLife,
   onAdjustCommanderDamage,
   onAdjustTimer,
@@ -160,7 +160,11 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
   const quadrantClass = [
     'quadrant',
     `quadrant--seat-${player.seatIndex}`,
-    rotated ? 'quadrant--rotated' : '',
+    rotation === 90
+      ? 'quadrant--rotated-90'
+      : rotation === 180
+        ? 'quadrant--rotated-180'
+        : '',
     isActive && !isEliminated && !winner ? 'quadrant--active' : '',
     isEliminated ? 'quadrant--eliminated' : '',
     isWinner ? 'quadrant--winner' : '',
@@ -178,7 +182,7 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
     <section
       className={quadrantClass}
       data-testid={`quadrant-${player.id}`}
-      data-rotated={rotated ? 'true' : 'false'}
+      data-rotation={String(rotation)}
       style={
         {
           '--player-accent': theme.accentHex,
@@ -187,7 +191,8 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
       }
       aria-label={`${player.name} quadrant`}
     >
-      {/* Header: Name + Active Turn badge + Chess Clock */}
+      <div className="quadrant__inner">
+        {/* Header: Name + Chess Clock */}
       <header className="quadrant__header">
         <div className="player-identity">
           <span className="player-dot" aria-hidden="true" />
@@ -496,6 +501,7 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
           </div>
         )}
       </footer>
+      </div>
     </section>
   );
 };

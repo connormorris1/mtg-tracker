@@ -141,25 +141,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="modal-section">
-          <h3 className="modal-section-title">View</h3>
-          <label className="toggle-row">
-            <span>
-              Tabletop Mode (180° Top Row)
-              <small>
-                Rotate top 2 quadrants for players sitting across the table
-              </small>
-            </span>
-            <input
-              type="checkbox"
-              checked={state.settings.tabletopMode}
-              onChange={(e) =>
-                onUpdateSettings({ tabletopMode: e.target.checked })
-              }
-            />
-          </label>
-        </div>
-
-        <div className="modal-section">
           <h3 className="modal-section-title">
             New Match Defaults (Applied on Restart)
           </h3>

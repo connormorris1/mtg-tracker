@@ -123,19 +123,45 @@ describe('4-Player Commander Tracker App', () => {
     expect(screen.getByTestId('end-turn-p2')).toBeInTheDocument();
   });
 
-  it('toggles tabletop mode to rotate top 2 quadrants 180 degrees', () => {
+  it('applies tabletop rotations by default for 2, 3, 4, and 5 players without a toggle', () => {
     render(<App />);
     fireEvent.click(screen.getByLabelText('Close settings'));
 
-    expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotated', 'false');
-    expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotated', 'false');
+    // No tabletop toggle button in center hub
+    expect(screen.queryByTestId('tabletop-toggle-btn')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('tabletop-toggle-btn'));
+    // 4-player default: p1 & p2 rotated 180°, p3 & p4 upright (0°)
+    expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotation', '180');
+    expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotation', '180');
+    expect(screen.getByTestId('quadrant-p3')).toHaveAttribute('data-rotation', '0');
+    expect(screen.getByTestId('quadrant-p4')).toHaveAttribute('data-rotation', '0');
 
-    expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotated', 'true');
-    expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotated', 'true');
-    expect(screen.getByTestId('quadrant-p3')).toHaveAttribute('data-rotated', 'false');
-    expect(screen.getByTestId('quadrant-p4')).toHaveAttribute('data-rotated', 'false');
+    // 5-player: p1 & p2 180°, p3 & p4 0°, p5 90° on the side
+    fireEvent.click(screen.getByTestId('open-settings-btn'));
+    expect(screen.queryByText(/Tabletop Mode/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add player' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save & New Game' })[0]);
+    expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotation', '180');
+    expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotation', '180');
+    expect(screen.getByTestId('quadrant-p3')).toHaveAttribute('data-rotation', '0');
+    expect(screen.getByTestId('quadrant-p4')).toHaveAttribute('data-rotation', '0');
+    expect(screen.getByTestId('quadrant-p5')).toHaveAttribute('data-rotation', '90');
+
+    // 3-player: p1 180°, p2 0°, p3 90° on the side
+    fireEvent.click(screen.getByTestId('open-settings-btn'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove player' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove player' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save & New Game' })[0]);
+    expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotation', '180');
+    expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotation', '0');
+    expect(screen.getByTestId('quadrant-p3')).toHaveAttribute('data-rotation', '90');
+
+    // 2-player: p1 180° (top), p2 0° (bottom)
+    fireEvent.click(screen.getByTestId('open-settings-btn'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove player' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Save & New Game' })[0]);
+    expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotation', '180');
+    expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotation', '0');
   });
 
   it('does not expose a toggle for linking commander damage to life in settings', () => {

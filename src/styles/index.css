@@ -71,8 +71,8 @@ input {
 }
 
 .board--players-2 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr;
 }
 
 .board--players-2 .quadrant--seat-0 {
@@ -81,23 +81,29 @@ input {
 }
 
 .board--players-2 .quadrant--seat-1 {
-  grid-column: 2;
-  grid-row: 1;
+  grid-column: 1;
+  grid-row: 2;
+}
+
+/* Clockwise 3-player seat mapping (p3 rotated 90° on left, p1/p2 stacked on right) */
+.board--players-3 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
 }
 
 .board--players-3 .quadrant--seat-0 {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
 }
 
 .board--players-3 .quadrant--seat-1 {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2;
 }
 
 .board--players-3 .quadrant--seat-2 {
-  grid-column: 1 / -1;
-  grid-row: 2;
+  grid-column: 1;
+  grid-row: 1 / -1;
 }
 
 /* Clockwise 4-player seat mapping */
@@ -121,44 +127,43 @@ input {
   grid-row: 2;
 }
 
-/* Clockwise 5-player seat mapping (2 top, 3 bottom) */
+/* Clockwise 5-player seat mapping (p5 rotated 90° on left, p1..p4 as 4 quadrants) */
 .board--players-5 {
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: 1fr 1fr 1fr;
   grid-template-rows: 1fr 1fr;
 }
 
 .board--players-5 .quadrant--seat-0 {
-  grid-column: 1 / span 3;
+  grid-column: 2;
   grid-row: 1;
 }
 
 .board--players-5 .quadrant--seat-1 {
-  grid-column: 4 / span 3;
+  grid-column: 3;
   grid-row: 1;
 }
 
 .board--players-5 .quadrant--seat-2 {
-  grid-column: 5 / span 2;
+  grid-column: 3;
   grid-row: 2;
 }
 
 .board--players-5 .quadrant--seat-3 {
-  grid-column: 3 / span 2;
+  grid-column: 2;
   grid-row: 2;
 }
 
 .board--players-5 .quadrant--seat-4 {
-  grid-column: 1 / span 2;
-  grid-row: 2;
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+
+.board--players-5 .center-hub {
+  left: 66.6667%;
 }
 
 .quadrant {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 16px;
   border-radius: 14px;
   background: linear-gradient(160deg, var(--player-tint, rgba(255, 255, 255, 0.04)), var(--bg-card) 55%);
   border: 1px solid var(--border-subtle);
@@ -166,8 +171,32 @@ input {
   transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
-.quadrant--rotated {
+.quadrant__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.quadrant--rotated-180 .quadrant__inner {
   transform: rotate(180deg);
+}
+
+.quadrant--rotated-90 {
+  container-type: size;
+}
+
+.quadrant--rotated-90 .quadrant__inner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100cqh;
+  height: 100cqw;
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 .quadrant--active {
@@ -943,7 +972,7 @@ input {
 }
 
 @media (max-width: 900px), (max-height: 500px) {
-  .quadrant {
+  .quadrant__inner {
     padding: 8px 10px;
     gap: 5px;
   }

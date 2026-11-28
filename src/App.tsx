@@ -5,6 +5,24 @@ import { SettingsModal } from './components/SettingsModal';
 import { gameReducer, getWinner } from './state/gameReducer';
 import { loadGameState, saveGameState } from './state/storage';
 
+function getSeatRotation(playerCount: number, seatIndex: number): 0 | 90 | 180 {
+  if (playerCount === 2) {
+    return seatIndex === 0 ? 180 : 0;
+  }
+  if (playerCount === 3) {
+    if (seatIndex === 0) return 180;
+    if (seatIndex === 2) return 90;
+    return 0;
+  }
+  if (playerCount === 5) {
+    if (seatIndex === 0 || seatIndex === 1) return 180;
+    if (seatIndex === 4) return 90;
+    return 0;
+  }
+  // 4-player default: top row rotated 180°, bottom row upright
+  return seatIndex === 0 || seatIndex === 1 ? 180 : 0;
+}
+
 export function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, loadGameState);
   const [settingsOpen, setSettingsOpen] = useState(true);
@@ -81,10 +99,7 @@ export function App() {
       aria-label={`${state.players.length}-Player Commander Life Tracker`}
     >
       {state.players.map((player, index) => {
-        const isTopRow =
-          state.players.length >= 3 &&
-          (player.seatIndex === 0 || player.seatIndex === 1);
-        const rotated = state.settings.tabletopMode && isTopRow;
+        const rotation = getSeatRotation(state.players.length, player.seatIndex);
         return (
           <PlayerQuadrant
             key={player.id}
@@ -93,7 +108,7 @@ export function App() {
             settings={state.settings}
             isActive={index === state.activePlayerIndex}
             winner={winner}
-            rotated={rotated}
+            rotation={rotation}
             onAdjustLife={(playerId, delta) =>
               dispatch({ type: 'ADJUST_LIFE', playerId, delta })
             }
@@ -126,15 +141,8 @@ export function App() {
         turnNumber={state.turnNumber}
         isPaused={state.isPaused}
         hasStarted={state.hasStarted}
-        tabletopMode={state.settings.tabletopMode}
         winner={winner}
         onTogglePause={() => dispatch({ type: 'TOGGLE_PAUSE' })}
-        onToggleTabletop={() =>
-          dispatch({
-            type: 'UPDATE_SETTINGS',
-            settings: { tabletopMode: !state.settings.tabletopMode },
-          })
-        }
         onOpenSettings={() => setSettingsOpen(true)}
         onRequestReset={() => setResetConfirmOpen(true)}
       />

@@ -81,7 +81,6 @@ export interface GameSettings {
   initialTimerMs: number;
   turnIncrementMs: number;
   commanderLethalThreshold: number;
-  tabletopMode: boolean;
   randomizeFirstPlayer: boolean;
 }
 
@@ -100,7 +99,6 @@ export const DEFAULT_SETTINGS: GameSettings = {
   initialTimerMs: 10 * 60 * 1000,
   turnIncrementMs: 3 * 60 * 1000,
   commanderLethalThreshold: 21,
-  tabletopMode: false,
   randomizeFirstPlayer: false,
 };
 
