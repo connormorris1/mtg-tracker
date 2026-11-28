@@ -70,7 +70,37 @@ input {
   background: radial-gradient(circle at center, #141926 0%, #07090d 75%);
 }
 
-/* Clockwise seat mapping */
+.board--players-2 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+}
+
+.board--players-2 .quadrant--seat-0 {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.board--players-2 .quadrant--seat-1 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.board--players-3 .quadrant--seat-0 {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.board--players-3 .quadrant--seat-1 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.board--players-3 .quadrant--seat-2 {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+/* Clockwise 4-player seat mapping */
 .quadrant--seat-0 {
   grid-column: 1;
   grid-row: 1;
@@ -88,6 +118,37 @@ input {
 
 .quadrant--seat-3 {
   grid-column: 1;
+  grid-row: 2;
+}
+
+/* Clockwise 5-player seat mapping (2 top, 3 bottom) */
+.board--players-5 {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: 1fr 1fr;
+}
+
+.board--players-5 .quadrant--seat-0 {
+  grid-column: 1 / span 3;
+  grid-row: 1;
+}
+
+.board--players-5 .quadrant--seat-1 {
+  grid-column: 4 / span 3;
+  grid-row: 1;
+}
+
+.board--players-5 .quadrant--seat-2 {
+  grid-column: 5 / span 2;
+  grid-row: 2;
+}
+
+.board--players-5 .quadrant--seat-3 {
+  grid-column: 3 / span 2;
+  grid-row: 2;
+}
+
+.board--players-5 .quadrant--seat-4 {
+  grid-column: 1 / span 2;
   grid-row: 2;
 }
 
@@ -426,6 +487,22 @@ input {
   gap: 6px;
 }
 
+.cmdr-grid--1 {
+  grid-template-columns: 1fr;
+}
+
+.cmdr-grid--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.cmdr-grid--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.cmdr-grid--4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .cmdr-card {
   display: flex;
   flex-direction: column;
@@ -694,13 +771,10 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
 }
 
-.modal-header__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.modal-actions--top {
+  padding-top: 0;
 }
 
 .modal-title {
@@ -777,6 +851,31 @@ input {
 
 .player-config-row--no-seat {
   grid-template-columns: 1fr auto;
+}
+
+.player-count-controls {
+  display: flex;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.player-count-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--bg-button);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.player-count-btn:hover:not(:disabled) {
+  background: var(--bg-button-hover);
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .theme-swatches {

@@ -1,6 +1,10 @@
-export type PlayerId = 'p1' | 'p2' | 'p3' | 'p4';
+export type PlayerId = 'p1' | 'p2' | 'p3' | 'p4' | 'p5';
 
-export const PLAYER_IDS: readonly PlayerId[] = ['p1', 'p2', 'p3', 'p4'];
+export const PLAYER_IDS: readonly PlayerId[] = ['p1', 'p2', 'p3', 'p4', 'p5'];
+
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 5;
+export const DEFAULT_PLAYER_COUNT = 4;
 
 export type EliminationReason = 'life' | 'commander' | 'timeout' | null;
 

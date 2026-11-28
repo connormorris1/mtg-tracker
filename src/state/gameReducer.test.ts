@@ -18,7 +18,13 @@ describe('gameReducer', () => {
     for (const player of state.players) {
       expect(player.life).toBe(40);
       expect(player.remainingMs).toBe(600_000);
-      expect(player.commanderDamage).toEqual({ p1: 0, p2: 0, p3: 0, p4: 0 });
+      expect(player.commanderDamage).toEqual({
+        p1: 0,
+        p2: 0,
+        p3: 0,
+        p4: 0,
+        p5: 0,
+      });
       expect(isPlayerAlive(player, state.settings)).toBe(true);
     }
   });

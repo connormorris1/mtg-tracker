@@ -217,4 +217,40 @@ describe('4-Player Commander Tracker App', () => {
       randomSpy.mockRestore();
     }
   });
+
+  it('adds and removes players in settings between 2 and 5 players', () => {
+    render(<App />);
+
+    const addBtn = screen.getByRole('button', { name: 'Add player' });
+
+    // Start at 4 players -> add 5th -> add button disables at max 5
+    expect(screen.getByLabelText('Player 4 name')).toBeInTheDocument();
+    fireEvent.click(addBtn);
+    expect(screen.getByLabelText('Player 5 name')).toBeInTheDocument();
+    expect(addBtn).toBeDisabled();
+
+    // Start game with 5 players -> 5 quadrants and 4 enemy commander cards for p1
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Save & New Game' })[0]
+    );
+    expect(screen.getByTestId('quadrant-p5')).toBeInTheDocument();
+    expect(screen.getByTestId('cmdr-p1-from-p5')).toBeInTheDocument();
+
+    // Reopen settings and remove down to minimum 2 players
+    fireEvent.click(screen.getByTestId('open-settings-btn'));
+    const removeBtn2 = screen.getByRole('button', { name: 'Remove player' });
+    fireEvent.click(removeBtn2);
+    fireEvent.click(removeBtn2);
+    fireEvent.click(removeBtn2);
+    expect(screen.queryByLabelText('Player 3 name')).not.toBeInTheDocument();
+    expect(removeBtn2).toBeDisabled();
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Save & New Game' })[0]
+    );
+    expect(screen.getByTestId('quadrant-p1')).toBeInTheDocument();
+    expect(screen.getByTestId('quadrant-p2')).toBeInTheDocument();
+    expect(screen.queryByTestId('quadrant-p3')).not.toBeInTheDocument();
+    expect(screen.getByTestId('cmdr-p1-from-p2')).toBeInTheDocument();
+  });
 });

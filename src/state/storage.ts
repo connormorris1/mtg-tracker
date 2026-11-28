@@ -1,4 +1,11 @@
-import { DEFAULT_SETTINGS, GameState, PLAYER_IDS } from '../types/game';
+import {
+  DEFAULT_SETTINGS,
+  GameState,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  PLAYER_IDS,
+  PlayerId,
+} from '../types/game';
 import { createInitialGameState } from './gameReducer';
 
 const STORAGE_KEY = 'mtg-commander-tracker:v1';
@@ -8,7 +15,11 @@ function isValidGameState(value: unknown): value is GameState {
     return false;
   }
   const candidate = value as Partial<GameState>;
-  if (!Array.isArray(candidate.players) || candidate.players.length !== 4) {
+  if (
+    !Array.isArray(candidate.players) ||
+    candidate.players.length < MIN_PLAYERS ||
+    candidate.players.length > MAX_PLAYERS
+  ) {
     return false;
   }
   if (!candidate.settings || typeof candidate.settings !== 'object') {
@@ -36,12 +47,35 @@ export function loadGameState(): GameState {
     if (!isValidGameState(parsed)) {
       return createInitialGameState();
     }
+    const players = parsed.players.map((p) => {
+      const dmg = p.commanderDamage as Partial<Record<PlayerId, number>>;
+      return {
+        ...p,
+        commanderDamage: {
+          p1: dmg.p1 ?? 0,
+          p2: dmg.p2 ?? 0,
+          p3: dmg.p3 ?? 0,
+          p4: dmg.p4 ?? 0,
+          p5: dmg.p5 ?? 0,
+        },
+      };
+    });
+    const safeIndex =
+      typeof parsed.activePlayerIndex === 'number' &&
+      parsed.activePlayerIndex >= 0 &&
+      parsed.activePlayerIndex < players.length
+        ? parsed.activePlayerIndex
+        : 0;
     // Always restore paused so the clock never ticks unexpectedly on page reload.
     return {
       ...parsed,
+      players,
+      activePlayerIndex: safeIndex,
       settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
       startingPlayerIndex:
-        typeof parsed.startingPlayerIndex === 'number'
+        typeof parsed.startingPlayerIndex === 'number' &&
+        parsed.startingPlayerIndex >= 0 &&
+        parsed.startingPlayerIndex < players.length
           ? parsed.startingPlayerIndex
           : 0,
       isPaused: true,

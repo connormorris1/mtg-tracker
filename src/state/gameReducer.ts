@@ -1,13 +1,22 @@
 import {
+  DEFAULT_PLAYER_COUNT,
   DEFAULT_SETTINGS,
   EliminationReason,
   GameSettings,
   GameState,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
   PLAYER_IDS,
   PLAYER_THEMES,
   PlayerId,
   PlayerState,
 } from '../types/game';
+
+export interface PlayerDraft {
+  id: PlayerId;
+  name: string;
+  themeId: string;
+}
 
 export type GameAction =
   | { type: 'ADJUST_LIFE'; playerId: PlayerId; delta: number }
@@ -31,17 +40,30 @@ export type GameAction =
       themeId?: string;
     }
   | { type: 'UPDATE_SETTINGS'; settings: Partial<GameSettings> }
-  | { type: 'RESET_GAME'; settings?: Partial<GameSettings>; startingPlayerIndex?: number };
+  | {
+      type: 'RESET_GAME';
+      settings?: Partial<GameSettings>;
+      startingPlayerIndex?: number;
+      players?: PlayerDraft[];
+    };
 
 function createEmptyCommanderDamage(): Record<PlayerId, number> {
-  return { p1: 0, p2: 0, p3: 0, p4: 0 };
+  return { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0 };
 }
 
 export function createInitialPlayers(
   settings: GameSettings,
-  existingPlayers?: PlayerState[]
+  existingPlayers?: Array<Pick<PlayerState, 'id' | 'name' | 'themeId'>>,
+  playerCount?: number
 ): PlayerState[] {
-  return PLAYER_IDS.map((id, index) => {
+  const count = Math.min(
+    MAX_PLAYERS,
+    Math.max(
+      MIN_PLAYERS,
+      playerCount ?? existingPlayers?.length ?? DEFAULT_PLAYER_COUNT
+    )
+  );
+  return PLAYER_IDS.slice(0, count).map((id, index) => {
     const prev = existingPlayers?.find((p) => p.id === id);
     return {
       id,
@@ -394,7 +416,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state.settings,
         ...action.settings,
       };
-      const players = createInitialPlayers(nextSettings, state.players);
+      const sourceRoster = action.players ?? state.players;
+      const players = createInitialPlayers(
+        nextSettings,
+        sourceRoster,
+        sourceRoster.length
+      );
       const startIdx =
         action.startingPlayerIndex !== undefined &&
         action.startingPlayerIndex >= 0 &&

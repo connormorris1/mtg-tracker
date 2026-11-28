@@ -3,9 +3,13 @@ import { X } from 'lucide-react';
 import {
   GameSettings,
   GameState,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  PLAYER_IDS,
   PLAYER_THEMES,
   PlayerId,
 } from '../types/game';
+import { PlayerDraft } from '../state/gameReducer';
 
 interface SettingsModalProps {
   state: GameState;
@@ -14,7 +18,8 @@ interface SettingsModalProps {
   onUpdatePlayer: (playerId: PlayerId, name: string, themeId: string) => void;
   onApplyAndRestart: (
     settings: Partial<GameSettings>,
-    startingPlayerIndex: number
+    startingPlayerIndex: number,
+    players: PlayerDraft[]
   ) => void;
 }
 
@@ -44,14 +49,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }))
   );
 
+  const normalizedDrafts = (): PlayerDraft[] =>
+    playerDrafts.map((draft, idx) => ({
+      id: draft.id,
+      name: draft.name.trim() || `Player ${idx + 1}`,
+      themeId: draft.themeId,
+    }));
+
   const commitPlayerDrafts = () => {
-    playerDrafts.forEach((draft) => {
-      onUpdatePlayer(
-        draft.id,
-        draft.name.trim() || draft.id.toUpperCase(),
-        draft.themeId
-      );
+    normalizedDrafts().forEach((draft) => {
+      onUpdatePlayer(draft.id, draft.name, draft.themeId);
     });
+  };
+
+  const handleAddPlayer = () => {
+    if (playerDrafts.length >= MAX_PLAYERS) {
+      return;
+    }
+    const nextIndex = playerDrafts.length;
+    setPlayerDrafts((prev) => [
+      ...prev,
+      {
+        id: PLAYER_IDS[nextIndex],
+        name: `Player ${nextIndex + 1}`,
+        themeId: PLAYER_THEMES[nextIndex].id,
+      },
+    ]);
+  };
+
+  const handleRemovePlayer = () => {
+    if (playerDrafts.length <= MIN_PLAYERS) {
+      return;
+    }
+    const nextLength = playerDrafts.length - 1;
+    setPlayerDrafts((prev) => prev.slice(0, nextLength));
+    setStartingSeat((prev) => Math.min(prev, nextLength - 1));
   };
 
   const handleSaveLive = () => {
@@ -61,14 +93,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleApplyAndRestart = (e: React.FormEvent) => {
     e.preventDefault();
-    commitPlayerDrafts();
+    const roster = normalizedDrafts();
 
     const parsedLife = Math.max(1, Number(startingLife) || 40);
     const parsedInitialMins = Math.max(1, Number(initialMinutes) || 10);
     const parsedIncrementMins = Math.max(0, Number(incrementMinutes) || 0);
     const chosenStartingSeat = state.settings.randomizeFirstPlayer
-      ? Math.floor(Math.random() * state.players.length)
-      : startingSeat;
+      ? Math.floor(Math.random() * roster.length)
+      : Math.min(startingSeat, roster.length - 1);
 
     onApplyAndRestart(
       {
@@ -76,7 +108,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         initialTimerMs: parsedInitialMins * 60_000,
         turnIncrementMs: parsedIncrementMins * 60_000,
       },
-      chosenStartingSeat
+      chosenStartingSeat,
+      roster
     );
     onClose();
   };
@@ -91,19 +124,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <form className="modal-card" onSubmit={handleApplyAndRestart}>
         <div className="modal-header">
           <h2 className="modal-title">Commander Match Settings</h2>
-          <div className="modal-header__actions">
-            <button type="submit" className="btn-primary">
-              Save &amp; New Game
-            </button>
-            <button
-              type="button"
-              className="timer-popover__close"
-              onClick={onClose}
-              aria-label="Close settings"
-            >
-              <X size={18} />
-            </button>
-          </div>
+          <button
+            type="button"
+            className="timer-popover__close"
+            onClick={onClose}
+            aria-label="Close settings"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="modal-actions modal-actions--top">
+          <button type="submit" className="btn-primary">
+            Save &amp; New Game
+          </button>
         </div>
 
         <div className="modal-section">
@@ -241,12 +275,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               )}
             </div>
           ))}
+
+          <div className="player-count-controls">
+            <button
+              type="button"
+              className="player-count-btn"
+              onClick={handleRemovePlayer}
+              disabled={playerDrafts.length <= MIN_PLAYERS}
+              aria-label="Remove player"
+            >
+              -
+            </button>
+            <button
+              type="button"
+              className="player-count-btn"
+              onClick={handleAddPlayer}
+              disabled={playerDrafts.length >= MAX_PLAYERS}
+              aria-label="Add player"
+            >
+              +
+            </button>
+          </div>
         </div>
 
         <div className="modal-actions">
           <button
             type="button"
             className="btn-secondary"
+            disabled={playerDrafts.length !== state.players.length}
+            title={
+              playerDrafts.length !== state.players.length
+                ? 'Use Save & New Game to apply player count changes'
+                : undefined
+            }
             onClick={handleSaveLive}
           >
             Save Names &amp; Colors

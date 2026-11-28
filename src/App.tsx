@@ -76,9 +76,14 @@ export function App() {
   }, [settingsOpen, resetConfirmOpen]);
 
   return (
-    <main className="board" aria-label="4-Player Commander Life Tracker">
+    <main
+      className={`board board--players-${state.players.length}`}
+      aria-label={`${state.players.length}-Player Commander Life Tracker`}
+    >
       {state.players.map((player, index) => {
-        const isTopRow = player.seatIndex === 0 || player.seatIndex === 1;
+        const isTopRow =
+          state.players.length >= 3 &&
+          (player.seatIndex === 0 || player.seatIndex === 1);
         const rotated = state.settings.tabletopMode && isTopRow;
         return (
           <PlayerQuadrant
@@ -179,8 +184,13 @@ export function App() {
           onUpdatePlayer={(playerId, name, themeId) =>
             dispatch({ type: 'UPDATE_PLAYER', playerId, name, themeId })
           }
-          onApplyAndRestart={(settings, startingPlayerIndex) =>
-            dispatch({ type: 'RESET_GAME', settings, startingPlayerIndex })
+          onApplyAndRestart={(settings, startingPlayerIndex, players) =>
+            dispatch({
+              type: 'RESET_GAME',
+              settings,
+              startingPlayerIndex,
+              players,
+            })
           }
         />
       )}

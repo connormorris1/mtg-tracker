@@ -140,8 +140,9 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
   };
 
   // Order opponents clockwise starting after this player's seat
-  const opponents = [1, 2, 3].map(
-    (offset) => allPlayers[(player.seatIndex + offset) % allPlayers.length]
+  const opponents = Array.from(
+    { length: allPlayers.length - 1 },
+    (_, i) => allPlayers[(player.seatIndex + i + 1) % allPlayers.length]
   );
 
   const timerClass = [
@@ -391,7 +392,7 @@ export const PlayerQuadrant: React.FC<PlayerQuadrantProps> = ({
 
       {/* Commander Damage Received from Each Enemy Commander */}
       <div className="cmdr-section" aria-label={`Commander damage for ${player.name}`}>
-        <div className="cmdr-grid">
+        <div className={`cmdr-grid cmdr-grid--${opponents.length}`}>
           {opponents.map((enemy) => {
             const enemyTheme = getThemeById(enemy.themeId);
             const dmg = player.commanderDamage[enemy.id] ?? 0;
