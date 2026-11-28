@@ -88,14 +88,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <form className="modal-card" onSubmit={handleApplyAndRestart}>
         <div className="modal-header">
           <h2 className="modal-title">Commander Match Settings</h2>
-          <button
-            type="button"
-            className="timer-popover__close"
-            onClick={onClose}
-            aria-label="Close settings"
-          >
-            <X size={18} />
-          </button>
+          <div className="modal-header__actions">
+            <button type="submit" className="btn-primary">
+              Save &amp; New Game
+            </button>
+            <button
+              type="button"
+              className="timer-popover__close"
+              onClick={onClose}
+              aria-label="Close settings"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="modal-section">
@@ -220,7 +225,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             Save Names &amp; Colors
           </button>
           <button type="submit" className="btn-primary">
-            Apply &amp; New Game
+            Save &amp; New Game
           </button>
         </div>
       </form>

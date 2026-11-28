@@ -8,8 +8,27 @@ describe('4-Player Commander Tracker App', () => {
     vi.useRealTimers();
   });
 
+  it('opens to settings on initial load with Save & New Game at top and bottom', () => {
+    render(<App />);
+
+    const dialog = screen.getByRole('dialog', { name: 'Match settings' });
+    expect(dialog).toBeInTheDocument();
+
+    const saveNewGameButtons = screen.getAllByRole('button', {
+      name: 'Save & New Game',
+    });
+    expect(saveNewGameButtons).toHaveLength(2);
+
+    // Submitting via the top Save & New Game button closes settings
+    fireEvent.click(saveNewGameButtons[0]);
+    expect(
+      screen.queryByRole('dialog', { name: 'Match settings' })
+    ).not.toBeInTheDocument();
+  });
+
   it('renders 4 player quadrants starting at 40 life and 10:00 timers', () => {
     render(<App />);
+    fireEvent.click(screen.getByLabelText('Close settings'));
 
     for (const id of ['p1', 'p2', 'p3', 'p4']) {
       expect(screen.getByTestId(`life-${id}`)).toHaveTextContent('40');
@@ -19,6 +38,7 @@ describe('4-Player Commander Tracker App', () => {
 
   it('updates life totals with +/- buttons and triggers lethal commander damage at 21', () => {
     render(<App />);
+    fireEvent.click(screen.getByLabelText('Close settings'));
 
     fireEvent.click(screen.getByLabelText('Increase life for Player 1'));
     expect(screen.getByTestId('life-p1')).toHaveTextContent('41');
@@ -43,6 +63,7 @@ describe('4-Player Commander Tracker App', () => {
   it('runs active clock on Start, freezes on Pause, and adds +3:00 on End Turn', () => {
     vi.useFakeTimers();
     render(<App />);
+    fireEvent.click(screen.getByLabelText('Close settings'));
 
     const pauseBtn = screen.getByTestId('global-pause-btn');
     expect(pauseBtn).toHaveTextContent('Start');
@@ -82,6 +103,7 @@ describe('4-Player Commander Tracker App', () => {
 
   it('allows manual timer adjustment and active-turn reassignment for misclicks', () => {
     render(<App />);
+    fireEvent.click(screen.getByLabelText('Close settings'));
 
     // Open Player 2's manual timer popover
     fireEvent.click(screen.getByLabelText(/Adjust timer for Player 2/i));
@@ -103,6 +125,7 @@ describe('4-Player Commander Tracker App', () => {
 
   it('toggles tabletop mode to rotate top 2 quadrants 180 degrees', () => {
     render(<App />);
+    fireEvent.click(screen.getByLabelText('Close settings'));
 
     expect(screen.getByTestId('quadrant-p1')).toHaveAttribute('data-rotated', 'false');
     expect(screen.getByTestId('quadrant-p2')).toHaveAttribute('data-rotated', 'false');
@@ -118,7 +141,6 @@ describe('4-Player Commander Tracker App', () => {
   it('does not expose a toggle for linking commander damage to life in settings', () => {
     render(<App />);
 
-    fireEvent.click(screen.getByTestId('open-settings-btn'));
     expect(
       screen.getByRole('dialog', { name: 'Match settings' })
     ).toBeInTheDocument();
@@ -129,6 +151,7 @@ describe('4-Player Commander Tracker App', () => {
 
   it('asks for confirmation before resetting the game', () => {
     render(<App />);
+    fireEvent.click(screen.getByLabelText('Close settings'));
 
     fireEvent.click(screen.getByLabelText('Decrease life by 5 for Player 1'));
     expect(screen.getByTestId('life-p1')).toHaveTextContent('35');

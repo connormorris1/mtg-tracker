@@ -7,7 +7,7 @@ import { loadGameState, saveGameState } from './state/storage';
 
 export function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, loadGameState);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(true);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const winner = getWinner(state);
