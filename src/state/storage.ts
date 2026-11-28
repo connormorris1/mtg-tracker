@@ -1,4 +1,4 @@
-import { GameState, PLAYER_IDS } from '../types/game';
+import { DEFAULT_SETTINGS, GameState, PLAYER_IDS } from '../types/game';
 import { createInitialGameState } from './gameReducer';
 
 const STORAGE_KEY = 'mtg-commander-tracker:v1';
@@ -39,6 +39,7 @@ export function loadGameState(): GameState {
     // Always restore paused so the clock never ticks unexpectedly on page reload.
     return {
       ...parsed,
+      settings: { ...DEFAULT_SETTINGS, ...parsed.settings },
       startingPlayerIndex:
         typeof parsed.startingPlayerIndex === 'number'
           ? parsed.startingPlayerIndex

@@ -66,6 +66,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const parsedLife = Math.max(1, Number(startingLife) || 40);
     const parsedInitialMins = Math.max(1, Number(initialMinutes) || 10);
     const parsedIncrementMins = Math.max(0, Number(incrementMinutes) || 0);
+    const chosenStartingSeat = state.settings.randomizeFirstPlayer
+      ? Math.floor(Math.random() * state.players.length)
+      : startingSeat;
 
     onApplyAndRestart(
       {
@@ -73,7 +76,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         initialTimerMs: parsedInitialMins * 60_000,
         turnIncrementMs: parsedIncrementMins * 60_000,
       },
-      startingSeat
+      chosenStartingSeat
     );
     onClose();
   };
@@ -165,8 +168,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         <div className="modal-section">
           <h3 className="modal-section-title">Players &amp; Starting Seat</h3>
+          <label className="toggle-row">
+            <span>
+              Randomize 1st Player
+              <small>
+                Randomly pick who goes first when starting a new game
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              checked={state.settings.randomizeFirstPlayer}
+              onChange={(e) =>
+                onUpdateSettings({ randomizeFirstPlayer: e.target.checked })
+              }
+            />
+          </label>
           {playerDrafts.map((draft, idx) => (
-            <div key={draft.id} className="player-config-row">
+            <div
+              key={draft.id}
+              className={`player-config-row ${
+                state.settings.randomizeFirstPlayer
+                  ? 'player-config-row--no-seat'
+                  : ''
+              }`}
+            >
               <input
                 type="text"
                 className="field-input"
@@ -203,15 +228,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ))}
               </div>
 
-              <label style={{ fontSize: '0.78rem', display: 'flex', gap: '4px', alignItems: 'center' }}>
-                <input
-                  type="radio"
-                  name="startingSeat"
-                  checked={startingSeat === idx}
-                  onChange={() => setStartingSeat(idx)}
-                />
-                1st
-              </label>
+              {!state.settings.randomizeFirstPlayer && (
+                <label style={{ fontSize: '0.78rem', display: 'flex', gap: '4px', alignItems: 'center' }}>
+                  <input
+                    type="radio"
+                    name="startingSeat"
+                    checked={startingSeat === idx}
+                    onChange={() => setStartingSeat(idx)}
+                  />
+                  1st
+                </label>
+              )}
             </div>
           ))}
         </div>

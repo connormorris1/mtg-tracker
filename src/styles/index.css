@@ -775,6 +775,10 @@ input {
   gap: 8px;
 }
 
+.player-config-row--no-seat {
+  grid-template-columns: 1fr auto;
+}
+
 .theme-swatches {
   display: flex;
   gap: 5px;

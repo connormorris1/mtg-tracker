@@ -180,4 +180,41 @@ describe('4-Player Commander Tracker App', () => {
     expect(screen.getByTestId('life-p1')).toHaveTextContent('40');
     expect(screen.getByTestId('timer-p1')).toHaveTextContent('10:00');
   });
+
+  it('toggles Randomize 1st Player to hide 1st radios and randomly pick starting seat', () => {
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.6); // floor(0.6 * 4) = 2 (Player 3)
+    try {
+      render(<App />);
+
+      // Initially unchecked: 4 "1st" radio buttons are visible
+      expect(screen.getAllByRole('radio')).toHaveLength(4);
+
+      const randomizeToggle = screen.getByLabelText(/Randomize 1st Player/i);
+      expect(randomizeToggle).not.toBeChecked();
+
+      // Enable Randomize 1st Player -> hides "1st" radio buttons
+      fireEvent.click(randomizeToggle);
+      expect(randomizeToggle).toBeChecked();
+      expect(screen.queryAllByRole('radio')).toHaveLength(0);
+
+      // Starting a new game picks Player 3 (index 2)
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Save & New Game' })[0]
+      );
+      expect(screen.getByTestId('end-turn-p3')).toBeInTheDocument();
+
+      // Reopen settings, uncheck Randomize 1st Player, and manually pick Player 2
+      fireEvent.click(screen.getByTestId('open-settings-btn'));
+      fireEvent.click(screen.getByLabelText(/Randomize 1st Player/i));
+      const radios = screen.getAllByRole('radio');
+      expect(radios).toHaveLength(4);
+      fireEvent.click(radios[1]);
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Save & New Game' })[1]
+      );
+      expect(screen.getByTestId('end-turn-p2')).toBeInTheDocument();
+    } finally {
+      randomSpy.mockRestore();
+    }
+  });
 });

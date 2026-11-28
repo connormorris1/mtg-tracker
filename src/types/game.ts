@@ -78,6 +78,7 @@ export interface GameSettings {
   turnIncrementMs: number;
   commanderLethalThreshold: number;
   tabletopMode: boolean;
+  randomizeFirstPlayer: boolean;
 }
 
 export interface GameState {
@@ -96,6 +97,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   turnIncrementMs: 3 * 60 * 1000,
   commanderLethalThreshold: 21,
   tabletopMode: false,
+  randomizeFirstPlayer: false,
 };
 
 export function getThemeById(themeId: string): PlayerTheme {
