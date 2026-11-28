@@ -24,7 +24,7 @@ export default defineConfig({
         theme_color: '#090b10',
         background_color: '#090b10',
         display: 'standalone',
-        orientation: 'any',
+        orientation: 'landscape',
         scope: './',
         start_url: './',
         icons: [

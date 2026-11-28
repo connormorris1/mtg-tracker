@@ -18,6 +18,16 @@ export function App() {
     saveGameState(state);
   }, [state]);
 
+  // Attempt to lock screen orientation to landscape on supported devices/PWAs
+  useEffect(() => {
+    const orientation = window.screen?.orientation as
+      | (ScreenOrientation & { lock?: (mode: string) => Promise<void> })
+      | undefined;
+    orientation?.lock?.('landscape')?.catch(() => {
+      // Ignore in regular browser tabs or unsupported browsers; CSS portrait fallback handles layout.
+    });
+  }, []);
+
   // Drift-free active turn timer loop
   useEffect(() => {
     if (state.isPaused || winner !== null) {
