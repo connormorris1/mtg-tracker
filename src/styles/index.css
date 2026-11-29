@@ -1022,6 +1022,18 @@ input {
   }
 
   .hub-turn-badge {
-    display: none;
+    padding: 3px 7px;
+    font-size: 0.7rem;
+  }
+
+  .hub-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 0.78rem;
+  }
+
+  .hub-btn--icon {
+    width: 32px;
+    padding: 0;
   }
 }
